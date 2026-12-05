@@ -7,6 +7,7 @@
   --accent: #7c3aed;
   --accent-2: #ec4899;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --danger: #d93a3a;
   --r-card: 18px;
   --r-ctl: 10px;
   --glass-a: 76%;
@@ -93,15 +94,19 @@ body {
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
   transition: transform 0.16s var(--ease), filter 0.16s, box-shadow 0.2s var(--ease);
 }
-.btn-grad:hover { filter: brightness(1.08); animation: gradFlow 1.6s linear infinite; }
+.btn-grad:hover {
+  filter: brightness(1.08);
+  animation: gradFlow 1.6s linear infinite;
+}
 .btn-grad:active { transform: scale(0.95); }
+.btn-grad:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .btn-soft {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 9px 15px;
+  gap: 7px;
+  padding: 8px 14px;
   border-radius: var(--r-ctl);
   border: 1px solid var(--line);
   background: var(--panel-solid);
@@ -110,7 +115,7 @@ body {
   font-size: 13px;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.16s var(--ease), border-color 0.16s, background 0.16s;
+  transition: transform 0.16s var(--ease), border-color 0.16s, background 0.16s, color 0.16s;
 }
 .btn-soft:hover {
   border-color: var(--line-strong);
@@ -124,6 +129,63 @@ body {
   animation: gradFlow 1.6s linear infinite;
 }
 .btn-soft:active { transform: scale(0.95); }
+
+.nav-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.24s var(--ease);
+}
+.nav-chevron.open {
+  transform: rotate(180deg);
+}
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel-solid) 94%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 40px rgba(20, 20, 50, 0.22), 0 2px 8px rgba(20, 20, 50, 0.1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  transform-origin: top left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 0.2s var(--ease), transform 0.22s var(--ease), visibility 0s linear 0.22s;
+  z-index: 100;
+}
+.nav-dropdown.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.2s var(--ease), transform 0.22s var(--ease), visibility 0s linear 0s;
+}
+.nav-drop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.16s, color 0.16s, transform 0.16s var(--ease);
+}
+.nav-drop-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateX(2px);
+}
+.nav-drop-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
 
 .rb-tabs {
   display: inline-flex;
@@ -187,19 +249,6 @@ body {
   animation: gradFlow 2s linear infinite;
 }
 
-.badge {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-}
-.badge.current-ver {
-  background: color-mix(in srgb, #16a34a 18%, transparent);
-  color: #16a34a;
-}
-
 .cl-date {
   padding: 2px 9px;
   border-radius: 999px;
@@ -211,10 +260,11 @@ body {
 .cl-sections { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .cl-sec {
   --c: var(--accent);
-  padding: 10px 14px;
+  padding: 9px 13px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--c) 32%, var(--line));
   background: color-mix(in srgb, var(--c) 7%, transparent);
+  cursor: pointer;
 }
 .cl-new { --c: #16a34a; }
 .cl-changed { --c: #2563eb; }
@@ -227,24 +277,60 @@ body {
 }
 
 .cl-sec-head {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--c);
 }
+.cl-sec-chev {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.24s var(--ease);
+}
+.cl-sec.expanded .cl-sec-chev {
+  transform: rotate(180deg);
+}
 .cl-count {
   margin-left: auto;
-  min-width: 20px;
-  padding: 0 6px;
+  min-width: 22px;
+  padding: 0 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--c) 18%, transparent);
   font-size: 11px;
-  line-height: 18px;
+  line-height: 19px;
   text-align: center;
+}
+.cl-sec-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s var(--ease);
+}
+.cl-sec.expanded .cl-sec-content {
+  grid-template-rows: 1fr;
+}
+.cl-sec-content > .cl-items {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.cl-sec.expanded .cl-sec-content > .cl-items {
+  opacity: 1;
+  transform: none;
+  padding-top: 8px;
 }
 .cl-items {
   margin: 0;
@@ -267,11 +353,24 @@ body {
   background: var(--c, var(--muted));
 }
 
+.badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.badge.current-ver {
+  background: color-mix(in srgb, #16a34a 18%, transparent);
+  color: #16a34a;
+}
+
 @keyframes gradFlow {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
 @keyframes modalIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  from { opacity: 0; transform: translateY(12px) scale(0.975); }
 }
 .animate-in { animation: modalIn 0.28s var(--ease) both; }
