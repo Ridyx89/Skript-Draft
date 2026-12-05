@@ -1,149 +1,117 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { logiciels } from "../data/logiciels";
-
-export function SkriptLogo({ size = 34 }) {
-  return (
-    <svg viewBox="0 0 512 512" width={size} height={size} className="rounded-lg shadow-sm flex-none" aria-hidden="true">
-      <defs>
-        <linearGradient id="nav-skript-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#7c3aed" />
-          <stop offset="55%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-        <linearGradient id="nav-glass-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
-        </linearGradient>
-      </defs>
-      <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#nav-skript-bg)" />
-      <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#nav-glass-sheen)" />
-      <rect x="26" y="26" width="460" height="460" rx="110" fill="none" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="4" />
-      <rect x="128" y="108" width="236" height="296" rx="34" fill="#ffffff" />
-      <line x1="176" y1="126" x2="176" y2="386" stroke="#ec4899" strokeOpacity="0.45" strokeWidth="5" strokeLinecap="round" />
-      <rect x="198" y="164" width="126" height="16" rx="8" fill="#7c3aed" fillOpacity="0.85" />
-      <rect x="198" y="206" width="110" height="14" rx="7" fill="#94a3b8" fillOpacity="0.55" />
-      <rect x="198" y="244" width="124" height="14" rx="7" fill="#94a3b8" fillOpacity="0.55" />
-      <rect x="198" y="282" width="76" height="14" rx="7" fill="#94a3b8" fillOpacity="0.55" />
-      <g transform="translate(332, 312) rotate(38)">
-        <rect x="-18" y="-76" width="36" height="112" rx="12" fill="#1e1b4b" stroke="#ffffff" strokeWidth="6" />
-        <rect x="-15" y="12" width="30" height="10" fill="#ec4899" />
-        <polygon points="-16,36 16,36 0,68" fill="#ffffff" stroke="#1e1b4b" strokeWidth="5" strokeLinejoin="round" />
-      </g>
-    </svg>
-  );
-}
+import { logiciels } from "@/data/logiciels";
 
 export default function Navbar() {
-  const pathname = usePathname();
-  const apps = Object.entries(logiciels);
-  const [openMenu, setOpenMenu] = useState(null);
+  const [openDropdown, setOpenDropdown] = useState(null);
   const navRef = useRef(null);
 
   useEffect(() => {
-    setOpenMenu(null);
-  }, [pathname]);
-
-  useEffect(() => {
-    function handleOutside(e) {
-      if (navRef.current && !navRef.current.contains(e.target)) {
-        setOpenMenu(null);
+    function handleClickOutside(event) {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenDropdown(null);
       }
     }
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const toggleDropdown = (slug) => {
+    setOpenDropdown((prev) => (prev === slug ? null : slug));
+  };
+
   return (
-    <header
-      ref={navRef}
-      className="sticky top-0 z-50 border-b"
-      style={{
-        background: "var(--panel)",
-        borderColor: "var(--line)",
-        backdropFilter: "blur(16px) saturate(1.3)",
-      }}
-    >
-      <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 no-underline">
-          <SkriptLogo size={36} />
-          <div>
-            <div className="brand-grad text-base leading-tight">Mes Logiciels</div>
-            <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-              Applications gratuites
-            </div>
-          </div>
+    <header ref={navRef} className="navbar-fixed">
+      <div className="navbar-container">
+        <Link
+          href="/"
+          className="navbar-brand"
+          onClick={() => setOpenDropdown(null)}
+        >
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="navLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#818cf8" />
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#navLogoGrad)" />
+            <path
+              d="M21 23C21 20.2386 23.2386 18 26 18H39C41.7614 18 44 20.2386 44 23C44 25.7614 41.7614 28 39 28H25C22.2386 28 20 30.2386 20 33C20 35.7614 22.2386 38 25 38H38C40.7614 38 43 40.2386 43 43C43 45.7614 40.7614 48 38 48H24"
+              stroke="white"
+              strokeWidth="5.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>Skript Draft</span>
         </Link>
 
-        <nav className="flex items-center gap-2 flex-wrap">
-          <Link
-            href="/"
-            className={`btn-soft text-xs py-2 px-3.5 ${pathname === "/" ? "font-bold" : ""}`}
-            style={pathname === "/" ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
-          >
-            Accueil
-          </Link>
-
-          {apps.map(([slug, app]) => {
-            const isOpen = openMenu === slug;
-            const isSectionActive = pathname.startsWith(`/${slug}`);
-            const subItems = [
-              { href: `/${slug}`, label: "Présentation complète" },
-              { href: `/${slug}/download`, label: `Télécharger (v${app.derniereVersion.version})`, badge: "Dernière" },
-              { href: `/${slug}/changelogs`, label: "Changelogs" },
-              { href: `/${slug}/archives`, label: "Anciennes versions" },
-            ];
-
+        <nav className="navbar-links">
+          {Object.values(logiciels).map((app) => {
+            const isOpen = openDropdown === app.slug;
             return (
-              <div
-                key={slug}
-                className="relative"
-                onMouseEnter={() => setOpenMenu(slug)}
-                onMouseLeave={() => setOpenMenu(null)}
-              >
+              <div key={app.slug} className="dropdown-wrapper">
                 <button
                   type="button"
-                  onClick={() => setOpenMenu(isOpen ? null : slug)}
-                  className="btn-soft text-xs py-2 px-3.5"
-                  style={isSectionActive ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
+                  className={`dropdown-trigger ${isOpen ? "active" : ""}`}
+                  onClick={() => toggleDropdown(app.slug)}
                   aria-expanded={isOpen}
                 >
                   <span>{app.nom}</span>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className={`nav-chevron ${isOpen ? "open" : ""}`}
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
+                  <span className={`dropdown-arrow ${isOpen ? "open" : ""}`}>▼</span>
                 </button>
 
-                <div className={`nav-dropdown ${isOpen ? "open" : ""}`}>
-                  {subItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`nav-drop-item ${pathname === item.href ? "active" : ""}`}
-                    >
-                      <span>{item.label}</span>
-                      {item.badge && <span className="badge current-ver">{item.badge}</span>}
-                    </Link>
-                  ))}
+                <div className={`dropdown-menu ${isOpen ? "open" : ""}`}>
+                  <Link
+                    href={`/${app.slug}`}
+                    className="dropdown-item"
+                    onClick={() => setOpenDropdown(null)}
+                  >
+                    Présentation
+                  </Link>
+                  <Link
+                    href={`/${app.slug}/download`}
+                    className="dropdown-item"
+                    onClick={() => setOpenDropdown(null)}
+                  >
+                    Télécharger
+                  </Link>
+                  <Link
+                    href={`/${app.slug}/changelogs`}
+                    className="dropdown-item"
+                    onClick={() => setOpenDropdown(null)}
+                  >
+                    Notes de mise à jour
+                  </Link>
+                  <Link
+                    href={`/${app.slug}/archives`}
+                    className="dropdown-item"
+                    onClick={() => setOpenDropdown(null)}
+                  >
+                    Archives
+                  </Link>
                 </div>
               </div>
             );
           })}
 
-          <Link href="/bug-report" className="btn-grad text-xs py-2 px-3.5 ml-1">
+          <a
+            href="https://github.com/Ridyx89/Skript-Draft/issues/new"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="navbar-bug-btn"
+          >
             Signaler un bug
-          </Link>
+          </a>
         </nav>
       </div>
     </header>
