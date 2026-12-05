@@ -1,104 +1,105 @@
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { logiciels } from '../../../data/logiciels';
+import { notFound } from 'next/navigation';
+import { logiciels } from '@/data/logiciels';
 
 export async function generateStaticParams() {
-  return logiciels.map((app) => ({
-    slug: app.slug,
-  }));
+  return Object.keys(logiciels).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const app = logiciels.find((item) => item.slug === slug);
+  const logiciel = logiciels[slug];
 
-  if (!app) {
-    return { title: 'Logiciel introuvable | Skript Draft' };
+  if (!logiciel) {
+    return {
+      title: 'Application introuvable | Skript Draft',
+    };
   }
 
   return {
-    title: `${app.nom} — Présentation | Skript Draft`,
-    description: app.descriptionCourte,
+    title: `${logiciel.nom} — Présentation | Skript Draft`,
+    description: logiciel.sousTitre || logiciel.description,
   };
 }
 
-export default async function PresentationPage({ params }) {
+export default async function LogicielPresentationPage({ params }) {
   const { slug } = await params;
-  const app = logiciels.find((item) => item.slug === slug);
+  const logiciel = logiciels[slug];
 
-  if (!app) {
+  if (!logiciel) {
     notFound();
   }
 
-  return (
-    <main className="page-container">
-      {/* En-tête de présentation */}
-      <header className="glass-panel" style={{ padding: '2.5rem', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-          <span style={{
-            display: 'inline-block',
-            padding: '0.35rem 0.85rem',
-            borderRadius: '999px',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            background: 'rgba(99, 102, 241, 0.2)',
-            border: '1px solid rgba(99, 102, 241, 0.4)',
-            color: '#c7d2fe'
-          }}>
-            Dernière version : v{app.versionActuelle}
-          </span>
+  const sections = Array.isArray(logiciel.presentation) ? logiciel.presentation : [];
 
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Link href={`/${app.slug}/telecharger`} className="btn-primary">
-              Télécharger
-            </Link>
-            <Link href={`/${app.slug}/changelogs`} className="btn-secondary">
-              Changelogs
-            </Link>
-          </div>
+  return (
+    <main className="min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+      <div className="glass-panel rounded-3xl p-8 sm:p-12 mb-10 border border-white/10">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            Version {logiciel.versionActuelle}
+          </span>
+          {logiciel.plateformes && (
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-300 border border-white/10">
+              {logiciel.plateformes}
+            </span>
+          )}
         </div>
 
-        <h1 className="gradient-text" style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.75rem' }}>
-          {app.nom}
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-4">
+          {logiciel.nom}
         </h1>
-        <p style={{ fontSize: '1.15rem', color: 'rgba(255, 255, 255, 0.85)', lineHeight: 1.6, maxWidth: '800px' }}>
-          {app.descriptionCourte}
+
+        <p className="text-lg sm:text-xl text-slate-300 leading-relaxed mb-8 max-w-3xl">
+          {logiciel.sousTitre || logiciel.description}
         </p>
-      </header>
 
-      {/* Sections détaillées de présentation */}
-      <div style={{ display: 'grid', gap: '1.5rem' }}>
-        {app.presentation?.map((section, index) => (
-          <section key={index} className="glass-panel" style={{ padding: '2rem' }}>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 700, marginBottom: '1rem', color: '#fff' }}>
-              {section.titre}
-            </h2>
-
-            {section.contenu && (
-              <p style={{ color: 'rgba(255, 255, 255, 0.8)', lineHeight: 1.7, marginBottom: section.points ? '1.25rem' : 0 }}>
-                {section.contenu}
-              </p>
-            )}
-
-            {section.points && section.points.length > 0 && (
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.75rem' }}>
-                {section.points.map((point, idx) => (
-                  <li key={idx} style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.75rem',
-                    color: 'rgba(255, 255, 255, 0.88)',
-                    lineHeight: 1.5
-                  }}>
-                    <span style={{ color: '#818cf8', fontWeight: 'bold', marginTop: '0.1rem' }}>✦</span>
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href={`/${slug}/telecharger`}
+            className="btn-primary px-6 py-3 rounded-xl font-semibold text-white transition-all"
+          >
+            Télécharger v{logiciel.versionActuelle}
+          </Link>
+          <Link
+            href={`/${slug}/changelogs`}
+            className="px-6 py-3 rounded-xl font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all"
+          >
+            Notes de mise à jour
+          </Link>
+        </div>
       </div>
+
+      {sections.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {sections.map((section, index) => (
+            <section
+              key={section.id || index}
+              id={section.id}
+              className="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10"
+            >
+              <h2 className="text-xl font-bold text-white mb-3">
+                {section.titre}
+              </h2>
+              {section.contenu && (
+                <p className="text-slate-300 leading-relaxed mb-4">
+                  {section.contenu}
+                </p>
+              )}
+              {Array.isArray(section.points) && section.points.length > 0 && (
+                <ul className="space-y-2 text-slate-300 text-sm">
+                  {section.points.map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="text-indigo-400 mt-1">•</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
     </main>
   );
 }
