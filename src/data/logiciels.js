@@ -1,20 +1,55 @@
 export const logiciels = {
   "skript-draft": {
     nom: "Skript Draft",
-    tagline: "Éditeur de cours et prise de notes structurée avec mise en page cahier.",
-    presentation:
-      "Skript Draft (anciennement Seyès puis Skript) est un éditeur de cours et de prise de notes conçu pour retrouver le confort d'un vrai cahier numérique.\n\n" +
-      "• Réglures Seyès, petits carreaux, lignes ou points avec marges et annotations libres\n" +
-      "• Éditeur mathématique intégré (KaTeX), fractions, caractères spéciaux et outil Dessin\n" +
-      "• Classeurs multiples par matières et chapitres avec sauvegarde automatique\n" +
-      "• Assistant IA intégré (clé API Groq gratuite) capable d'agir directement sur le cours\n" +
-      "• Import (.txt, .docx, .pdf) et export (PDF, Word, Markdown, texte) avec ou sans carreaux",
+    sousTitre: "Mon cahier numérique",
+    tagline: "Traitement de texte pour écrire ses cours sur une vraie page à carreaux (Seyès), avec ruban à onglets, dessin vectoriel, formules mathématiques et assistant IA.",
     derniereVersion: {
       version: "1.3.1",
       date: "30/11/2026",
       setupUrl: "https://github.com/Ridyx89/Skript-Draft/releases/download/skriptdraft-v1.3.1/SkriptDraft-Setup-1.3.1.exe",
       portableUrl: "https://github.com/Ridyx89/Skript-Draft/releases/download/skriptdraft-v1.3.1/SkriptDraft-Portable-1.3.1.exe",
     },
+    presentationSections: [
+      {
+        titre: "Une vraie page de cahier numérique calibrée au millimètre",
+        description: "Skript Draft reproduit fidèlement la mise en page d'un cahier papier grâce à un moteur de rendu calibré sur grille millimétrée :",
+        points: [
+          "5 types de réglures : Seyès (grands carreaux), petits carreaux, lignes, points ou page vierge, avec taille des carreaux réglable de 4 à 14 mm.",
+          "7 formats de papier (A3, A4, A5, A6, B5, Letter, Legal) en portrait ou paysage, avec 6 teintes de papier (Blanc, Crème, Bleuté, Vert doux, Gris clair, Nuit) et mode feuille sombre indépendant du thème.",
+          "Marges visibles (haut, bas, gauche) avec marge rouge réglable, en-têtes/pieds de page dynamiques ({page}, {pages}, {title}, {subject}, {date}) et annotations libres posées au double-clic dans les marges.",
+          "30 polices intégrées dont 16 écritures manuscrites (Kalam, Caveat, Patrick Hand, Schoolbell, Homemade Apple, Dancing Script…), interligne et espacement des paragraphes ajustables.",
+        ],
+      },
+      {
+        titre: "Organisation en classeurs, matières et chapitres",
+        description: "Range tous tes cours sans jamais te perdre grâce à une arborescence complète :",
+        points: [
+          "Classeurs multiples personnalisables (nom et couleur) pour séparer lycée, fac ou projets personnels.",
+          "Matières et sous-dossiers imbriqués avec icône dédiée, couleur propre et réglages par défaut pour chaque nouveau chapitre.",
+          "Réorganisation par glisser-déposer et recherche instantanée dans l'arborescence.",
+        ],
+      },
+      {
+        titre: "Outils scientifiques, dessin vectoriel et mise en page",
+        description: "Tout ce qu'il faut pour les matières scientifiques et littéraires sans quitter la page :",
+        points: [
+          "Éditeur mathématique LaTeX / KaTeX en ligne ou centré avec palette de 45 symboles (fractions, racines, vecteurs, intégrales, systèmes…) et constructeur rapide de fractions.",
+          "Atelier de dessin vectoriel (SVG) intégré : crayon, traits, flèches, formes géométriques, repère orthonormé, texte, grille magnétique, redimensionnement sur 8 poignées et rotation.",
+          "Tableaux de 1 à 15 lignes/colonnes avec surlignage par cellule, ligne ou colonne entière, encadrés personnalisables (8 styles de bordures, ombres, fond) et mots encadrés.",
+          "Correction orthographique intégrée (panneau faute par faute, dictionnaire personnel) et typographie automatique française (guillemets « », espaces insécables, apostrophes).",
+        ],
+      },
+      {
+        titre: "Assistant IA intégré (Groq) et Import / Export complet",
+        description: "Un assistant intelligent capable non seulement de répondre, mais aussi d'agir directement sur ton cours :",
+        points: [
+          "Assistant IA propulsé par l'API gratuite Groq (clé chiffrée localement via le coffre Windows) : corriger, reformuler, simplifier, résumer, traduire en 8 langues ou générer des fiches de révision et QCM.",
+          "L'IA peut lire ton cours, insérer ou modifier des blocs, changer la mise en page ou créer des chapitres (annulable en un clic avec Ctrl+Z).",
+          "Importation directe de fichiers .docx (Word), .pdf, .txt, .md et d'un dossier entier comme nouveau classeur.",
+          "Exportation en PDF (avec ou sans carreaux et marge rouge), Word (.docx avec formules OMML natives), Markdown (.md), texte brut (.txt) et format natif .cahier avec sauvegardes automatiques (.bak).",
+        ],
+      },
+    ],
     changelogs: [
       {
         version: "1.3.1",
@@ -48,10 +83,11 @@ export const logiciels = {
               "Zoom au trackpad plus progressif ; défilement pendant la sélection ramené à la vitesse normale",
               "Annulation (Ctrl+Z) des modifications IA comme des modifications manuelles",
               "Le panneau IA et la feuille de cours se déplacent avec une animation lors de l’ouverture et de la fermeture des panneaux latéraux",
-              "Cartes du changelog réorganisées en catégories repliables avec commandes Tout déplier/Tout replier",
+              "Cartes du changelog réorganisées en catégories repliables avec commandes Tout déplier/Tout replier ; catégories ajoutées aux anciennes versions",
+              "Clic sur toute l’en-tête d’une catégorie du changelog pour la déplier ou la replier",
               "Menus d’outils enrichis d’aperçus visuels et de groupes au style dépoli",
               "À l’ouverture du panneau de correction, fermeture automatique du panneau IA déjà ouvert",
-              "Couleurs des annotations adaptées au mode sombre de la feuille",
+              "Couleurs des annotations adaptées au mode sombre de la feuille ; commandes de dessin existant affichées uniquement lorsqu’elles sont utiles",
               "Le bouton Justifier est temporairement désactivé avec une indication explicite",
             ],
           },
@@ -77,10 +113,10 @@ export const logiciels = {
             kind: "new",
             items: [
               "Migration sans perte vers Documents\\Skript Draft avec sauvegarde complète vérifiée",
-              "Écran de chargement au style de l'application avec barre de progression",
-              "Centre de notifications dans la barre latérale (tri, sélection multiple, regroupement)",
+              "Écran de chargement au style de l'application : logo, barre de progression avec pourcentage et fichiers chargés un par un",
+              "Centre de notifications dans la barre latérale (tri, sélection multiple, regroupement des notifications répétées)",
               "Import d'un dossier du disque comme nouveau classeur (arborescence complète, .md, .txt, .docx, .pdf)",
-              "Images et dessins redimensionnables avec 8 poignées et poignée de rotation",
+              "Images et dessins redimensionnables depuis 8 poignées et une poignée de rotation",
               "Tableaux : choix du nombre de lignes et colonnes (1 à 15), surlignage cellule, ligne ou colonne",
               "Beaucoup plus de couleurs de texte et de surlignement, triées par famille",
               "Interligne et espacement des paragraphes applicables à tout le document ou à la sélection",
@@ -90,7 +126,7 @@ export const logiciels = {
           {
             kind: "changed",
             items: [
-              "L'application s'appelle désormais Skript Draft",
+              "L'application s'appelle désormais Skript Draft (dossier par défaut Documents\\Skript Draft)",
               "Notifications repensées en bas à droite avec cartes colorées selon le type",
               "Marges adaptées (gauche, haut et bas) sans carreaux dans les marges",
               "Puces et styles d'écriture compatibles entre eux",
@@ -116,14 +152,14 @@ export const logiciels = {
           {
             kind: "new",
             items: [
-              "Mémoire des dossiers ouverts/repliés conservée séparément pour chaque classeur",
+              "Mémoire des dossiers ouverts/repliés conservée séparément pour chaque classeur et lors d'un changement de dossier de stockage",
             ],
           },
           {
             kind: "changed",
             items: [
               "Fenêtre des paramètres agrandie (70 % de l'écran) avec présentation en cartes sur 2 colonnes",
-              "Fluidité améliorée lors de la frappe sur les longs cours",
+              "Fluidité améliorée lors de la frappe sur les longs cours (recalcul de mise en page ciblé)",
               "Sécurité renforcée sur les fichiers .cahier et les dessins SVG",
             ],
           },
@@ -142,15 +178,31 @@ export const logiciels = {
         nomVersion: "Skript",
         date: "20/11/2026",
         title: "Import, classeurs multiples, marges, IA qui agit et bien plus",
-        items: [
-          "Import de documents .txt, .docx et .pdf",
-          "Emplacement des cours au choix (Paramètres > Stockage)",
-          "Plusieurs classeurs avec nom et couleur ; réglages par matière",
-          "Marges visibles avec annotations libres au double-clic",
-          "Numéro de page, en-tête et pied de page modifiables, feuille d'écriture sombre indépendante",
-          "Correction automatique et choix de la langue (français / anglais)",
-          "Assistant IA capable de lire et modifier la page et d'agir sur l'application",
-          "Animations fluides réglables ou désactivables",
+        sections: [
+          {
+            kind: "new",
+            items: [
+              "Import de documents .txt, .docx et .pdf",
+              "Emplacement des cours au choix (Paramètres > Stockage)",
+              "Plusieurs classeurs avec nom et couleur ; réglages par matière",
+              "Marges visibles avec annotations libres au double-clic",
+              "Numéro de page, en-tête et pied de page modifiables, feuille d'écriture sombre indépendante",
+              "Correction automatique et choix de la langue (français / anglais)",
+              "Assistant IA capable de lire et modifier la page et d'agir sur l'application",
+            ],
+          },
+          {
+            kind: "changed",
+            items: [
+              "Animations fluides partout (règlables ou désactivables) et nombreux paramètres de style",
+            ],
+          },
+          {
+            kind: "fixed",
+            items: [
+              "Corrections sur le texte justifié, le zoom dans le ruban et la récupération des fichiers .cahier",
+            ],
+          },
         ],
       },
       {
@@ -158,15 +210,25 @@ export const logiciels = {
         nomVersion: "Seyès",
         date: "19/11/2026",
         title: "Nouvelle interface et gros lot de fonctionnalités",
-        items: [
-          "Nouvelle interface (verre dépoli, accents de couleur, ruban à onglets) avec thèmes clair / sombre / AMOLED",
-          "Paramètres : apparence, éditeur, fenêtre, raccourcis personnalisés, IA, à propos",
-          "Classeur : dossiers dans les dossiers, glisser-déposer pour déplacer et réorganiser",
-          "Export .txt et PDF avec ou sans carreaux ; formats de page (A3 à A6, B5, Letter, Legal)",
-          "Taille des carreaux et types de quadrillage réglables (Seyès, petits carreaux, lignes, points, aucun)",
-          "30 polices dont 16 écritures manuscrites",
-          "Onglet Dessin, encadrement de blocs, fractions, caractères spéciaux et symboles mathématiques",
-          "Assistant IA (clé API Groq gratuite) : corriger, reformuler, résumer, fiches, QCM",
+        sections: [
+          {
+            kind: "new",
+            items: [
+              "Classeur : dossiers dans les dossiers, glisser-déposer pour déplacer et réorganiser",
+              "Export .txt et PDF avec ou sans carreaux ; formats de page (A3 à A6, B5, Letter, Legal)",
+              "Taille des carreaux et types de quadrillage réglables (Seyès, petits carreaux, lignes, points, aucun)",
+              "30 polices dont 16 écritures manuscrites ; police et taille par sélection",
+              "Onglet Dessin, encadrement de blocs, fractions, caractères spéciaux et symboles mathématiques",
+              "Assistant IA (clé API Groq gratuite) : corriger, reformuler, résumer, fiches, QCM",
+            ],
+          },
+          {
+            kind: "changed",
+            items: [
+              "Nouvelle interface (verre dépoli, accents de couleur, ruban à onglets) avec thèmes clair / sombre / AMOLED",
+              "Format de fichier v2 avec migration automatique et copie de sécurité",
+            ],
+          },
         ],
       },
       {
@@ -174,11 +236,16 @@ export const logiciels = {
         nomVersion: "Seyès",
         date: "01/11/2026",
         title: "Première version",
-        items: [
-          "Page à grands carreaux Seyès",
-          "Classeur par matières et chapitres, sauvegarde automatique",
-          "Formules de maths, tableaux, images",
-          "Export PDF, Word, Markdown",
+        sections: [
+          {
+            kind: "new",
+            items: [
+              "Page à grands carreaux Seyès",
+              "Classeur par matières et chapitres, sauvegarde automatique",
+              "Formules de maths, tableaux, images",
+              "Export PDF, Word, Markdown",
+            ],
+          },
         ],
       },
     ],
