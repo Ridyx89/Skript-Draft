@@ -55,3 +55,27 @@ textarea.ac-input { min-height: 110px; resize: vertical; }
 .ac-idea .grow { flex: 1; min-width: 0; display: grid; gap: .4rem; }
 .ac-row-split { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
 @media (max-width: 560px) { .ac-idea { flex-direction: column; } }
+
+/* ---------- Mise en page : espacement des panneaux ---------- */
+.ac-wrap > .panel { padding: 20px 22px; }
+
+/* ---------- Barre de navigation élargie (le contenu garde sa largeur de 1080 px) ---------- */
+.site { max-width: 1400px; }
+main, .site > .foot { width: 100%; max-width: 1080px; margin-inline: auto; }
+
+@media (min-width: 1401px) {
+  header.topbar { padding: 0 14px; gap: 10px; }
+  .rb-tab-host { position: static; transform: none; width: auto; max-width: none; flex: 0 1 auto; justify-content: flex-start; margin-left: 8px; }
+  .rb-tabs { overflow-x: auto; scrollbar-width: none; }
+  .rb-tabs::-webkit-scrollbar { display: none; }
+  header.topbar .top-btn { white-space: nowrap; flex: none; }
+}
+
+/* Écrans plus étroits : les onglets passent sur une 2e ligne au lieu de se superposer aux boutons */
+@media (max-width: 1400px) {
+  header.topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; row-gap: 8px; }
+  .rb-tab-host { position: static; transform: none; order: 3; flex: 1 0 100%; width: auto; max-width: 100%; justify-content: flex-start; }
+  .rb-tabs { overflow-x: auto; scrollbar-width: none; }
+  .rb-tabs::-webkit-scrollbar { display: none; }
+  header.topbar .top-btn { white-space: nowrap; }
+}
