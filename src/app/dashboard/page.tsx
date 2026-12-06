@@ -10,7 +10,7 @@ import {
   submitBugReportAction,
   updateProfileAction,
 } from "@/app/actions";
-import { getCurrentProfile, rest, type BugReport, type Changelog } from "@/lib/supabase";
+import { getCurrentProfile, getCurrentUser, rest, type BugReport, type Changelog } from "@/lib/supabase";
 import { BUG_STATUS_LABEL, RELEASE_TYPE_LABEL, ROLE_LABEL, SEVERITY_LABEL, first, fmtDate, fmtDateTime } from "@/lib/format";
 
 export const metadata = { title: "Mon espace" };
@@ -21,7 +21,18 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default async function DashboardPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const profile = await getCurrentProfile();
-  if (!profile) redirect("/login?error=" + encodeURIComponent("Connecte-toi pour accéder à ton espace."));
+  if (!profile) {
+    if (!(await getCurrentUser())) redirect("/login?error=" + encodeURIComponent("Connecte-toi pour accéder à ton espace."));
+    return (
+      <div className="ac-wrap page-in">
+        <section className="panel">
+          <h1>Profil introuvable</h1>
+          <p className="muted">Ton compte existe, mais son profil n’a pas pu être chargé ou créé. Exécute le script SQL de réparation dans Supabase (voir les instructions), puis recharge cette page.</p>
+          <form action={logoutAction}><button type="submit" className="btn">Se déconnecter</button></form>
+        </section>
+      </div>
+    );
+  }
 
   const isVip = profile.role === "beta" || profile.role === "admin";
   const [betaRes, bugsRes] = await Promise.all([

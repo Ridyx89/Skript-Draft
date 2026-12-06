@@ -172,6 +172,11 @@ drop policy if exists "profiles_select" on public.profiles;
 create policy "profiles_select" on public.profiles for select
   using (id = auth.uid() or public.is_admin());
 
+-- insertion de son propre profil (réparation automatique si le trigger n'a pas tourné)
+drop policy if exists "profiles_insert_self" on public.profiles;
+create policy "profiles_insert_self" on public.profiles for insert
+  with check (id = auth.uid() and role = 'user' and beta_status = 'none');
+
 drop policy if exists "profiles_update_self" on public.profiles;
 create policy "profiles_update_self" on public.profiles for update
   using (id = auth.uid()) with check (id = auth.uid());

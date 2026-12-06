@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Flash from "@/components/Flash";
 import { loginAction, signupAction } from "@/app/actions";
-import { getCurrentUser } from "@/lib/supabase";
+import { getCurrentProfile } from "@/lib/supabase";
 import { first } from "@/lib/format";
 
 export const metadata = { title: "Connexion" };
@@ -12,7 +12,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function LoginPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  if (await getCurrentUser()) redirect("/dashboard");
+  if (await getCurrentProfile()) redirect("/dashboard");
   const next = first(sp.next);
 
   return (

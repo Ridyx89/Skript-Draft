@@ -268,8 +268,23 @@ export const getCurrentUser = cache(async (): Promise<{ id: string; email: strin
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const user = await getCurrentUser();
   if (!user) return null;
-  const r = await rest<Profile[]>(`/profiles?id=eq.${user.id}&select=*`);
-  return r.ok && r.data && r.data.length > 0 ? r.data[0] : null;
+
+  const read = async (): Promise<Profile | null> => {
+    const r = await rest<Profile[]>(`/profiles?id=eq.${user.id}&select=*`);
+    return r.ok && r.data && r.data.length > 0 ? r.data[0] : null;
+  };
+
+  const existing = await read();
+  if (existing) return existing;
+
+  // Profil absent (compte créé avant le trigger SQL, ou trigger en échec) : on le crée à la volée
+  const created = await rest<Profile[]>("/profiles", {
+    method: "POST",
+    body: { id: user.id, email: user.email, username: (user.email ?? "membre").split("@")[0].slice(0, 24) },
+    prefer: "resolution=ignore-duplicates,return=representation",
+  });
+  if (created.ok && created.data && created.data.length > 0) return created.data[0];
+  return read();
 });
 
 export async function isCurrentUserAdmin(): Promise<boolean> {

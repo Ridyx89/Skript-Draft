@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Flash from "@/components/Flash";
 import { requestPasswordResetAction } from "@/app/actions";
-import { getCurrentUser } from "@/lib/supabase";
+import { getCurrentProfile } from "@/lib/supabase";
 import { first } from "@/lib/format";
 
 export const metadata = { title: "Mot de passe oublié" };
@@ -12,7 +12,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  if (await getCurrentUser()) redirect("/dashboard#securite");
+  if (await getCurrentProfile()) redirect("/dashboard#securite");
 
   return (
     <div className="ac-wrap page-in">
