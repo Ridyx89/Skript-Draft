@@ -3,8 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 // Rafraîchit la session Supabase (cookies sb-access-token / sb-refresh-token) avant le rendu des pages.
 // Un Server Component ne peut pas écrire de cookies : sans ce fichier, le refresh token (à usage unique)
 // serait consommé sans jamais être enregistré.
-const URL_ = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
-const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+function cleanUrl(raw: string): string {
+  try {
+    return new URL(raw.trim().replace(/^["']|["']$/g, "")).origin;
+  } catch {
+    return "";
+  }
+}
+const URL_ = cleanUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+const ANON = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim().replace(/^["']|["']$/g, "");
 const ACCESS = "sb-access-token";
 const REFRESH = "sb-refresh-token";
 
