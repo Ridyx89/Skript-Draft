@@ -11,6 +11,7 @@ create table if not exists public.profiles (
   role text not null default 'user' check (role in ('user', 'beta', 'admin')),
   beta_status text not null default 'none' check (beta_status in ('none', 'pending', 'approved', 'rejected')),
   beta_motivation text,
+  beta_rejected_at timestamptz,
   windows_setup text,
   badge_title text,
   created_at timestamptz not null default now()
@@ -47,6 +48,7 @@ create table if not exists public.bug_reports (
   windows_version text,
   severity text not null default 'normal' check (severity in ('low', 'normal', 'critical')),
   status text not null default 'open' check (status in ('open', 'in_progress', 'resolved', 'closed')),
+  channel text not null default 'stable' check (channel in ('stable', 'beta')),
   admin_note text,
   created_at timestamptz not null default now()
 );
@@ -121,11 +123,24 @@ begin
 
   new.id := old.id;
   new.email := old.email;
-  new.role := old.role;
   new.badge_title := old.badge_title;
   new.created_at := old.created_at;
+  new.beta_rejected_at := old.beta_rejected_at;
 
-  if not (old.beta_status = 'none' and new.beta_status = 'pending') then
+  -- révocation volontaire du titre de bêta-testeur
+  if old.role = 'beta' and new.role = 'user' then
+    new.beta_status := 'none';
+    return new;
+  end if;
+  new.role := old.role;
+
+  -- candidature : 'none' -> 'pending', ou 'rejected' -> 'pending' sept jours après le refus
+  if old.beta_status = 'none' and new.beta_status = 'pending' then
+    null;
+  elsif old.beta_status = 'rejected' and new.beta_status = 'pending'
+        and (old.beta_rejected_at is null or old.beta_rejected_at <= now() - interval '7 days') then
+    null;
+  else
     new.beta_status := old.beta_status;
   end if;
 
@@ -220,6 +235,10 @@ drop policy if exists "bugs_update_admin" on public.bug_reports;
 create policy "bugs_update_admin" on public.bug_reports for update
   using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "bugs_delete_admin" on public.bug_reports;
+create policy "bugs_delete_admin" on public.bug_reports for delete
+  using (public.is_admin());
+
 -- feature_requests
 drop policy if exists "features_select" on public.feature_requests;
 create policy "features_select" on public.feature_requests for select
@@ -249,6 +268,20 @@ create policy "votes_insert" on public.feature_votes for insert
 drop policy if exists "votes_delete" on public.feature_votes;
 create policy "votes_delete" on public.feature_votes for delete
   using (user_id = auth.uid() or public.is_admin());
+
+-- ---------- 6 bis. DROITS D'ACCÈS À L'API (indispensable sur les projets récents) ----------
+-- Les nouveaux projets Supabase n'exposent plus automatiquement les tables créées en SQL.
+-- La sécurité reste assurée par les règles RLS ci-dessus.
+grant usage on schema public to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_beta_or_admin() to anon, authenticated;
+
+grant select on public.changelogs, public.news, public.feature_requests to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.bug_reports to authenticated;
+grant insert, update, delete on public.changelogs, public.news to authenticated;
+grant insert, update, delete on public.feature_requests to authenticated;
+grant select, insert, delete on public.feature_votes to authenticated;
 
 -- ---------- 7. TON PREMIER COMPTE ADMIN ----------
 -- Inscris-toi d'abord sur le site, puis exécute (en remplaçant l'adresse) :

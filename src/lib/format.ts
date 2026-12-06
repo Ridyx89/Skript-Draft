@@ -23,3 +23,34 @@ export const FEATURE_STATUS_LABEL = {
   declined: "Refusé",
 } as const;
 export const RELEASE_TYPE_LABEL = { major: "Majeure", minor: "Mineure", patch: "Correctif", hotfix: "Hotfix", beta: "Bêta" } as const;
+
+// ---------- Dates (fuseau Europe/Paris) ----------
+function parisParts(d: Date): Record<string, string> {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const o: Record<string, string> = {};
+  for (const p of f.formatToParts(d)) o[p.type] = p.value;
+  return o;
+}
+
+/** ISO -> valeur d'un <input type="datetime-local"> (heure de Paris) */
+export function toInputDateTime(iso: string): string {
+  const o = parisParts(new Date(iso));
+  return `${o.year}-${o.month}-${o.day}T${o.hour}:${o.minute}`;
+}
+
+/** Valeur d'un <input type="datetime-local"> (heure de Paris) -> ISO UTC */
+export function parisLocalToISO(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!m) return null;
+  const asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const o = parisParts(new Date(asUtc));
+  const offset = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute) - asUtc;
+  return new Date(asUtc - offset).toISOString();
+}
+
+/** Date à partir de laquelle on peut re-postuler (7 jours après un refus), ou null si c'est déjà possible */
+export function betaRetryDate(rejectedAt: string | null | undefined): Date | null {
+  if (!rejectedAt) return null;
+  const end = new Date(Date.parse(rejectedAt) + 7 * 24 * 3600 * 1000);
+  return end.getTime() > Date.now() ? end : null;
+}

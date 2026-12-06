@@ -13,6 +13,9 @@ import {
   type Profile,
 } from "@/lib/supabase";
 import { emailLayout, esc, sendEmail, siteUrl } from "@/lib/email";
+import { getBetaVersions, getPublicVersions } from "@/lib/app-data";
+import { isValidBadge } from "@/lib/badges";
+import { betaRetryDate, fmtDate, parisLocalToISO } from "@/lib/format";
 
 // ---------------------------------------------------------------------------
 // Utilitaires internes (non exportés : un fichier "use server" n'exporte que des actions)
@@ -65,6 +68,11 @@ function frAuthError(message: string | null): string {
   if (m.includes("weak") || m.includes("pwned") || m.includes("easy to guess")) return "Ce mot de passe est trop faible. Choisis-en un plus long et moins courant.";
   if (m.includes("session") && m.includes("missing")) return "Session expirée. Reconnecte-toi.";
   return message ? `Erreur : ${message}` : "Une erreur est survenue. Réessaie.";
+}
+
+function mailWarning(mail: { ok: boolean; error?: string }): string {
+  if (mail.ok) return "";
+  return /403|verify a domain/i.test(mail.error ?? "") ? " (e-mail non envoyé : domaine non vérifié chez Resend)" : " (e-mail non envoyé)";
 }
 
 async function requireProfile(): Promise<Profile> {
@@ -163,7 +171,12 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
 export async function applyBetaAction(formData: FormData): Promise<void> {
   const profile = await requireProfile();
   const motivation = str(formData, "motivation", 2000);
-  if (profile.beta_status !== "none" || profile.role !== "user") return go("/dashboard#beta", "error", "Tu ne peux pas postuler pour le moment.");
+  const retry = betaRetryDate(profile.beta_rejected_at);
+  if (profile.role === "user" && profile.beta_status === "rejected" && retry) {
+    return go("/dashboard#beta", "error", `Ta dernière candidature a été refusée. Tu pourras postuler à nouveau à partir du ${fmtDate(retry.toISOString())}.`);
+  }
+  const eligible = profile.role === "user" && (profile.beta_status === "none" || profile.beta_status === "rejected");
+  if (!eligible) return go("/dashboard#beta", "error", "Tu ne peux pas postuler pour le moment.");
   if (motivation.length < 20) return go("/dashboard#beta", "error", "Explique ta motivation en au moins 20 caractères.");
 
   const res = await rest(`/profiles?id=eq.${profile.id}`, {
@@ -205,7 +218,9 @@ export async function reviewBetaApplicationAction(formData: FormData): Promise<v
   const approve = decision === "approve";
   const res = await rest(`/profiles?id=eq.${userId}`, {
     method: "PATCH",
-    body: approve ? { role: "beta", beta_status: "approved" } : { beta_status: "rejected" },
+    body: approve
+      ? { role: "beta", beta_status: "approved", beta_rejected_at: null }
+      : { beta_status: "rejected", beta_rejected_at: new Date().toISOString() },
   });
   if (!res.ok) return go("/admin?tab=members", "error", `Action impossible : ${res.error}`);
 
@@ -219,10 +234,10 @@ export async function reviewBetaApplicationAction(formData: FormData): Promise<v
         approve
           ? `<p>Salut ${esc(candidate.username)},</p><p>Ta candidature au programme Bêta-Testeur a été <b>acceptée</b>. Tu as maintenant accès aux versions bêta et à leurs notes dans ton espace membre.</p>
              <p><a href="${esc(siteUrl())}/dashboard#beta" style="color:#7c3aed">Ouvrir la zone Bêta-Testeur</a></p>`
-          : `<p>Salut ${esc(candidate.username)},</p><p>Merci pour l’intérêt que tu portes à Skript Draft. Ta candidature au programme Bêta n’a pas été retenue pour le moment. Tu peux continuer à proposer des idées et à signaler des bugs depuis ton espace membre.</p>`,
+          : `<p>Salut ${esc(candidate.username)},</p><p>Merci pour l’intérêt que tu portes à Skript Draft. Ta candidature au programme Bêta n’a pas été retenue pour le moment. Tu pourras postuler à nouveau dans 7 jours. Tu peux continuer à proposer des idées et à signaler des bugs depuis ton espace membre.</p>`,
       ),
     });
-    if (!mail.ok) mailNote = " (e-mail non envoyé : " + (mail.error ?? "erreur") + ")";
+    mailNote = mailWarning(mail);
   }
   revalidatePath("/admin");
   return go("/admin?tab=members", "ok", (approve ? "Candidature acceptée." : "Candidature refusée.") + mailNote);
@@ -234,6 +249,7 @@ export async function updateMemberAction(formData: FormData): Promise<void> {
   const role = oneOf(ROLES, str(formData, "role", 10));
   const badge = str(formData, "badge_title", 60);
   if (!isUuid(userId) || !role) return go("/admin?tab=members", "error", "Requête invalide.");
+  if (badge && !isValidBadge(badge)) return go("/admin?tab=members", "error", "Badge inconnu : choisis-en un dans la liste.");
 
   const body: Record<string, unknown> = { badge_title: badge || null };
   if (userId !== admin.id) body.role = role; // on ne peut pas se retirer ses propres droits admin
@@ -253,8 +269,13 @@ export async function submitBugReportAction(formData: FormData): Promise<void> {
   const severity = oneOf(SEVERITIES, str(formData, "severity", 10)) ?? "normal";
   const appVersion = str(formData, "app_version", 40);
   const windowsVersion = str(formData, "windows_version", 200);
-  if (title.length < 4) return go("/dashboard#bugs", "error", "Donne un titre au bug (4 caractères minimum).");
-  if (description.length < 15) return go("/dashboard#bugs", "error", "Décris le bug en au moins 15 caractères.");
+  const channel = str(formData, "channel", 10) === "beta" ? "beta" : "stable";
+  const anchor = channel === "beta" ? "/dashboard#beta-bugs" : "/dashboard#bugs";
+  if (channel === "beta" && profile.role !== "beta" && profile.role !== "admin") return go(anchor, "error", "Réservé aux bêta-testeurs.");
+  if (title.length < 4) return go(anchor, "error", "Donne un titre au bug (4 caractères minimum).");
+  if (description.length < 15) return go(anchor, "error", "Décris le bug en au moins 15 caractères.");
+  const allowedVersions = channel === "beta" ? await getBetaVersions() : await getPublicVersions();
+  if (!allowedVersions.includes(appVersion)) return go(anchor, "error", "Choisis une version dans la liste proposée.");
 
   const res = await rest(`/bug_reports`, {
     method: "POST",
@@ -263,18 +284,19 @@ export async function submitBugReportAction(formData: FormData): Promise<void> {
       title,
       description,
       severity,
-      app_version: appVersion || null,
+      channel,
+      app_version: appVersion,
       windows_version: windowsVersion || null,
     },
   });
-  if (!res.ok) return go("/dashboard#bugs", "error", `Envoi impossible : ${res.error}`);
+  if (!res.ok) return go(anchor, "error", `Envoi impossible : ${res.error}`);
 
   const adminEmail = process.env.ADMIN_EMAIL;
   if (adminEmail) {
     await sendEmail({
       to: adminEmail,
       replyTo: profile.email ?? undefined,
-      subject: `[Bug ${severity}] ${title}`,
+      subject: `[${channel === "beta" ? "BÊTA " : ""}Bug ${severity}] ${title}`,
       html: emailLayout(
         "Nouveau rapport de bug",
         `<p><b>De :</b> ${esc(profile.username)} (${esc(profile.email)})<br><b>Sévérité :</b> ${esc(severity)}<br><b>Version de l’app :</b> ${esc(appVersion || "—")}<br><b>Windows :</b> ${esc(windowsVersion || "—")}</p>
@@ -285,7 +307,7 @@ export async function submitBugReportAction(formData: FormData): Promise<void> {
     });
   }
   revalidatePath("/dashboard");
-  return go("/dashboard#bugs", "ok", "Bug signalé, merci ! Tu peux suivre son statut ci-dessous.");
+  return go(anchor, "ok", "Bug signalé, merci ! Tu peux suivre son statut ci-dessous.");
 }
 
 export async function updateBugAction(formData: FormData): Promise<void> {
@@ -317,7 +339,7 @@ export async function createChangelogAction(formData: FormData): Promise<void> {
 
   if (!version || !title || !releaseType || !channel) return go("/admin?tab=changelogs", "error", "Version, titre, type et canal sont obligatoires.");
   if (downloadUrl && !isHttpUrl(downloadUrl)) return go("/admin?tab=changelogs", "error", "L’URL de téléchargement doit commencer par http(s)://.");
-  const publishedAt = publishedRaw && !Number.isNaN(Date.parse(publishedRaw)) ? new Date(publishedRaw).toISOString() : new Date().toISOString();
+  const publishedAt = parisLocalToISO(publishedRaw) ?? new Date().toISOString();
 
   const res = await rest(`/changelogs`, {
     method: "POST",
@@ -334,9 +356,7 @@ export async function createChangelogAction(formData: FormData): Promise<void> {
   });
   if (!res.ok) return go("/admin?tab=changelogs", "error", `Publication impossible : ${res.error}`);
   revalidateTag("latest-changelog");
-  revalidatePath("/changelogs");
-  revalidatePath("/dashboard");
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return go("/admin?tab=changelogs", "ok", `Version ${version} publiée (${channel}).`);
 }
 
@@ -347,9 +367,7 @@ export async function deleteChangelogAction(formData: FormData): Promise<void> {
   const res = await rest(`/changelogs?id=eq.${id}`, { method: "DELETE" });
   if (!res.ok) return go("/admin?tab=changelogs", "error", `Suppression impossible : ${res.error}`);
   revalidateTag("latest-changelog");
-  revalidatePath("/changelogs");
-  revalidatePath("/dashboard");
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return go("/admin?tab=changelogs", "ok", "Version supprimée.");
 }
 
@@ -483,4 +501,72 @@ export async function resetPasswordAction(formData: FormData): Promise<void> {
   const res = await supabaseFetch("/auth/v1/user", { method: "PUT", body: { password: next }, token: session.accessToken });
   if (!res.ok) return go("/reset-password", "error", frAuthError(res.error));
   return go("/dashboard", "ok", "Mot de passe modifié. Tu es connecté.");
+}
+
+// ---------------------------------------------------------------------------
+// Ajouts : modification d'une version, suppression d'une idée, révocation du titre bêta
+// ---------------------------------------------------------------------------
+export async function updateChangelogAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = str(formData, "id", 50);
+  const version = str(formData, "version", 30);
+  const title = str(formData, "title", 140);
+  const releaseType = oneOf(RELEASE_TYPES, str(formData, "release_type", 10));
+  const channel = oneOf(CHANNELS, str(formData, "channel", 10));
+  const downloadUrl = str(formData, "download_url", 500);
+  const content = str(formData, "content", 10000);
+  const publishedRaw = str(formData, "published_at", 40);
+  const isPublished = formData.get("is_published") === "on";
+
+  if (!isUuid(id) || !version || !title || !releaseType || !channel) return go("/admin?tab=changelogs", "error", "Version, titre, type et canal sont obligatoires.");
+  if (downloadUrl && !isHttpUrl(downloadUrl)) return go("/admin?tab=changelogs", "error", "L’URL de téléchargement doit commencer par http(s)://.");
+
+  const body: Record<string, unknown> = {
+    version,
+    title,
+    release_type: releaseType,
+    channel,
+    content: content || null,
+    download_url: downloadUrl || null,
+    is_published: isPublished,
+  };
+  const publishedAt = parisLocalToISO(publishedRaw);
+  if (publishedAt) body.published_at = publishedAt;
+
+  const res = await rest(`/changelogs?id=eq.${id}`, { method: "PATCH", body });
+  if (!res.ok) return go("/admin?tab=changelogs", "error", `Modification impossible : ${res.error}`);
+  revalidateTag("latest-changelog");
+  revalidatePath("/", "layout");
+  return go("/admin?tab=changelogs", "ok", `Version ${version} modifiée.`);
+}
+
+export async function deleteFeatureRequestAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = str(formData, "id", 50);
+  if (!isUuid(id)) return go("/admin?tab=ideas", "error", "Requête invalide.");
+  const res = await rest(`/feature_requests?id=eq.${id}`, { method: "DELETE" });
+  if (!res.ok) return go("/admin?tab=ideas", "error", `Suppression impossible : ${res.error}`);
+  revalidatePath("/roadmap");
+  revalidatePath("/admin");
+  return go("/admin?tab=ideas", "ok", "Idée supprimée du fil.");
+}
+
+export async function revokeBetaAction(): Promise<void> {
+  const profile = await requireProfile();
+  if (profile.role !== "beta") return go("/dashboard#beta", "error", "Tu n’es pas bêta-testeur.");
+  const res = await rest(`/profiles?id=eq.${profile.id}`, { method: "PATCH", body: { role: "user", beta_status: "none" } });
+  if (!res.ok) return go("/dashboard#beta", "error", `Révocation impossible : ${res.error}`);
+  revalidatePath("/", "layout");
+  return go("/dashboard#beta", "ok", "Ton titre de bêta-testeur a été révoqué.");
+}
+
+export async function deleteBugAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = str(formData, "id", 50);
+  if (!isUuid(id)) return go("/admin?tab=bugs", "error", "Requête invalide.");
+  const res = await rest(`/bug_reports?id=eq.${id}`, { method: "DELETE" });
+  if (!res.ok) return go("/admin?tab=bugs", "error", `Suppression impossible : ${res.error}`);
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  return go("/admin?tab=bugs", "ok", "Bug supprimé définitivement.");
 }

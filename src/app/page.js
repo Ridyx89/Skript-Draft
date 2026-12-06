@@ -2,12 +2,12 @@ import Link from "next/link";
 import { SkriptLogo } from "@/components/Logo";
 import { UnsignedNote } from "@/components/UnsignedNote";
 import { getScreenshots } from "@/lib/screenshots";
-import { getAllLogiciels } from "@/data/logiciels";
+import { getAllAppsLive } from "@/lib/app-data";
 
-export default function HomePage() {
-  const apps = getAllLogiciels();
+export default async function HomePage() {
+  const apps = await getAllAppsLive();
   const hero = apps[0];
-  const shot = getScreenshots(hero.version)[0];
+  const shot = getScreenshots(hero.screenshotsVersion)[0];
   return (
     <div className="page-in">
       <section className="panel hero">

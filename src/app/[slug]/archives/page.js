@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { UnsignedNote } from "@/components/UnsignedNote";
-import { getLogicielBySlug } from "@/data/logiciels";
+import { getAppLive } from "@/lib/app-data";
 
 export const metadata = { title: "Anciennes versions" };
 
 export default async function ArchivesPage({ params }) {
-  const app = getLogicielBySlug((await params).slug);
+  const app = await getAppLive((await params).slug);
   if (!app) notFound();
   return (
     <>
@@ -22,8 +22,8 @@ export default async function ArchivesPage({ params }) {
           <p className="ar-note">{v.titre}</p>
           <div className="file-btns">
             <a className="chip" href={v.setup.url}>Installateur (.exe)</a>
-            <a className="chip" href={v.portable.url}>Portable (.exe)</a>
-            <a className="chip" href={v.releaseUrl} target="_blank" rel="noopener noreferrer">Notes sur GitHub</a>
+            {v.portable && <a className="chip" href={v.portable.url}>Portable (.exe)</a>}
+            {v.releaseUrl && <a className="chip" href={v.releaseUrl} target="_blank" rel="noopener noreferrer">Notes sur GitHub</a>}
           </div>
         </article>
       ))}

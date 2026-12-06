@@ -5,10 +5,13 @@ import Pill, { bugTone, featureTone, roleTone, severityTone } from "@/components
 import {
   createChangelogAction,
   createNewsAction,
+  deleteBugAction,
   deleteChangelogAction,
+  deleteFeatureRequestAction,
   deleteNewsAction,
   reviewBetaApplicationAction,
   updateBugAction,
+  updateChangelogAction,
   updateFeatureStatusAction,
   updateMemberAction,
 } from "@/app/actions";
@@ -31,7 +34,9 @@ import {
   first,
   fmtDate,
   fmtDateTime,
+  toInputDateTime,
 } from "@/lib/format";
+import { BADGES, badgeLabel } from "@/lib/badges";
 
 export const dynamic = "force-dynamic";
 
@@ -138,11 +143,6 @@ async function MembersTab({ meId }: { meId: string }) {
 
       <section className="ac-card">
         <h2>Membres ({members.length})</h2>
-        <datalist id="badge-suggestions">
-          <option value="Membre Fondateur" />
-          <option value="Chasseur de Bugs" />
-          <option value="Bêta-Testeur Émérite" />
-        </datalist>
         <div className="ac-list">
           {members.map((m) => (
             <article key={m.id} className="ac-item">
@@ -150,14 +150,17 @@ async function MembersTab({ meId }: { meId: string }) {
                 <b>{m.username}</b>
                 <span>{m.email}</span>
                 <Pill tone={roleTone[m.role]}>{ROLE_LABEL[m.role]}</Pill>
-                {m.badge_title && <Pill tone="warn">🏅 {m.badge_title}</Pill>}
+                {m.badge_title && <Pill tone="warn">{badgeLabel(m.badge_title)}</Pill>}
                 <span>{fmtDate(m.created_at)}</span>
               </div>
               <form action={updateMemberAction} className="ac-row-split">
                 <input type="hidden" name="user_id" value={m.id} />
                 <label className="ac-field">
                   <span>Badge</span>
-                  <input className="ac-input" name="badge_title" list="badge-suggestions" defaultValue={m.badge_title ?? ""} maxLength={60} placeholder="Aucun badge" />
+                  <select className="ac-input" name="badge_title" defaultValue={m.badge_title ?? ""}>
+                    <option value="">Aucun badge</option>
+                    {BADGES.map((b) => <option key={b.label} value={b.label}>{b.emoji} {b.label}</option>)}
+                  </select>
                 </label>
                 <label className="ac-field">
                   <span>Rôle</span>
@@ -230,10 +233,15 @@ async function ChangelogsTab() {
                   <Pill tone={c.channel === "beta" ? "violet" : "ok"}>{c.channel === "beta" ? "Bêta" : "Stable"}</Pill>
                   <Pill>{RELEASE_TYPE_LABEL[c.release_type]}</Pill>
                   <b>v{c.version}</b>
+                  {!c.is_published && <Pill tone="warn">Brouillon</Pill>}
                   <span>{fmtDateTime(c.published_at)}</span>
                 </div>
                 <h4>{c.title}</h4>
                 {c.download_url && <p className="muted small" style={{ wordBreak: "break-all" }}>{c.download_url}</p>}
+                <details className="ac-edit">
+                  <summary>Modifier cette version</summary>
+                  <EditChangelogForm c={c} />
+                </details>
                 <form action={deleteChangelogAction}>
                   <input type="hidden" name="id" value={c.id} />
                   <button type="submit" className="btn ac-btn-danger">Supprimer</button>
@@ -311,6 +319,7 @@ async function BugsTab() {
               <div className="ac-meta">
                 <Pill tone={bugTone[b.status]}>{BUG_STATUS_LABEL[b.status]}</Pill>
                 <Pill tone={severityTone[b.severity]}>{SEVERITY_LABEL[b.severity]}</Pill>
+                {b.channel === "beta" && <Pill tone="violet">Bêta</Pill>}
                 <b>{b.profiles?.username ?? "?"}</b>
                 <span>{b.profiles?.email}</span>
                 {b.app_version && <span>v{b.app_version}</span>}
@@ -338,6 +347,14 @@ async function BugsTab() {
                 </label>
                 <div><button type="submit" className="btn btn-primary">Enregistrer</button></div>
               </form>
+              <details className="ac-revoke">
+                <summary>Supprimer ce bug</summary>
+                <p className="muted small">Suppression définitive : le membre ne verra plus ce rapport.</p>
+                <form action={deleteBugAction}>
+                  <input type="hidden" name="id" value={b.id} />
+                  <button type="submit" className="btn ac-btn-danger">Confirmer la suppression</button>
+                </form>
+              </details>
             </article>
           ))}
         </div>
@@ -377,10 +394,54 @@ async function IdeasTab() {
                 </select>
                 <button type="submit" className="btn">Mettre à jour</button>
               </form>
+              <form action={deleteFeatureRequestAction}>
+                <input type="hidden" name="id" value={f.id} />
+                <button type="submit" className="btn ac-btn-danger">Supprimer du fil</button>
+              </form>
             </article>
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Formulaire de modification d'une version publiée
+// ---------------------------------------------------------------------------
+function EditChangelogForm({ c }: { c: Changelog }) {
+  return (
+    <form action={updateChangelogAction} className="ac-form" style={{ marginTop: ".6rem" }}>
+      <input type="hidden" name="id" value={c.id} />
+      <div className="ac-row-split">
+        <label className="ac-field"><span>Version</span><input className="ac-input" name="version" defaultValue={c.version} maxLength={30} required /></label>
+        <label className="ac-field"><span>Titre</span><input className="ac-input" name="title" defaultValue={c.title} maxLength={140} required /></label>
+        <label className="ac-field">
+          <span>Type</span>
+          <select className="ac-input" name="release_type" defaultValue={c.release_type}>
+            <option value="major">Majeure</option>
+            <option value="minor">Mineure</option>
+            <option value="patch">Correctif</option>
+            <option value="hotfix">Hotfix</option>
+            <option value="beta">Bêta</option>
+          </select>
+        </label>
+        <label className="ac-field">
+          <span>Canal</span>
+          <select className="ac-input" name="channel" defaultValue={c.channel}>
+            <option value="stable">Stable (public)</option>
+            <option value="beta">Bêta (réservé aux bêta-testeurs)</option>
+          </select>
+        </label>
+        <label className="ac-field"><span>Date de publication</span><input className="ac-input" type="datetime-local" name="published_at" defaultValue={toInputDateTime(c.published_at)} /></label>
+        <label className="ac-field"><span>URL du .exe</span><input className="ac-input" type="url" name="download_url" defaultValue={c.download_url ?? ""} maxLength={500} /></label>
+      </div>
+      <label className="ac-field">
+        <span>Contenu</span>
+        <textarea className="ac-input" name="content" defaultValue={c.content ?? ""} maxLength={10000} />
+      </label>
+      <label className="ac-check"><input type="checkbox" name="is_published" defaultChecked={c.is_published} /> Publiée (décoche pour la masquer sans la supprimer)</label>
+      <div><button type="submit" className="btn btn-primary">Enregistrer les modifications</button></div>
+    </form>
   );
 }

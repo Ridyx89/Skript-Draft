@@ -35,6 +35,7 @@ export interface Profile {
   role: Role;
   beta_status: BetaStatus;
   beta_motivation: string | null;
+  beta_rejected_at: string | null;
   windows_setup: string | null;
   badge_title: string | null;
   created_at: string;
@@ -71,6 +72,7 @@ export interface BugReport {
   windows_version: string | null;
   severity: Severity;
   status: BugStatus;
+  channel: Channel;
   admin_note: string | null;
   created_at: string;
   profiles?: { username: string | null; email: string | null } | null;

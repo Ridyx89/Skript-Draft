@@ -4,16 +4,17 @@ import Gallery from "@/components/Gallery";
 import LatestNotes from "@/components/LatestNotes";
 import { UnsignedNote } from "@/components/UnsignedNote";
 import { getScreenshots } from "@/lib/screenshots";
-import { describeVersion, getLogicielBySlug } from "@/data/logiciels";
+import { describeVersion } from "@/data/logiciels";
+import { getAppLive } from "@/lib/app-data";
 
 export const metadata = { title: "Dernière version" };
 
 export default async function LatestPage({ params }) {
   const { slug } = await params;
-  const app = getLogicielBySlug(slug);
+  const app = await getAppLive(slug);
   if (!app) notFound();
   const v = app.versions[0];
-  const shots = getScreenshots(v.version);
+  const shots = getScreenshots(app.screenshotsVersion);
   return (
     <>
       <section className="panel latest-head">
@@ -32,7 +33,7 @@ export default async function LatestPage({ params }) {
       </section>
       {shots.length > 0 && (
         <>
-          <h2 className="sec-title">Aperçu de la version {v.version}</h2>
+          <h2 className="sec-title">{app.screenshotsVersion === v.version ? `Aperçu de la version ${v.version}` : "Aperçu de l’application"}</h2>
           <Gallery shots={shots} />
         </>
       )}

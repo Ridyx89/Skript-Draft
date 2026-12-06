@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Flash from "@/components/Flash";
+import PasswordInput from "@/components/PasswordInput";
 import { resetPasswordAction } from "@/app/actions";
 import { getCurrentUser } from "@/lib/supabase";
 import { first } from "@/lib/format";
@@ -31,11 +32,11 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <form action={resetPasswordAction} className="ac-form">
           <label className="ac-field">
             <span>Nouveau mot de passe</span>
-            <input className="ac-input" type="password" name="new_password" minLength={8} autoComplete="new-password" required />
+            <PasswordInput name="new_password" minLength={8} autoComplete="new-password" required />
           </label>
           <label className="ac-field">
             <span>Confirmer le mot de passe</span>
-            <input className="ac-input" type="password" name="confirm_password" minLength={8} autoComplete="new-password" required />
+            <PasswordInput name="confirm_password" minLength={8} autoComplete="new-password" required />
           </label>
           <div><button type="submit" className="btn btn-primary">Enregistrer le mot de passe</button></div>
         </form>

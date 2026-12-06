@@ -34,7 +34,7 @@ export default async function ChangelogsPage() {
             {beta.length > 0
               ? `${beta.length} version${beta.length > 1 ? "s" : ""} bêta disponible${beta.length > 1 ? "s" : ""}, la dernière étant la v${beta[0].version}.`
               : "Aucune version bêta publiée pour l’instant."}{" "}
-            <Link href="/dashboard#beta">Ouvrir la zone Bêta-Testeur</Link>
+            <Link href="/dashboard#beta" className="ac-underline">Ouvrir la zone Bêta-Testeur</Link>
           </p>
         </aside>
       )}

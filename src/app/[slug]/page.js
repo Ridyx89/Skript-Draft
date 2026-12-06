@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Gallery from "@/components/Gallery";
 import { getScreenshots } from "@/lib/screenshots";
 import { getLogicielBySlug } from "@/data/logiciels";
+import { getAppLive } from "@/lib/app-data";
 
 export async function generateMetadata({ params }) {
   const app = getLogicielBySlug((await params).slug);
@@ -9,9 +10,9 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function PresentationPage({ params }) {
-  const app = getLogicielBySlug((await params).slug);
+  const app = await getAppLive((await params).slug);
   if (!app) notFound();
-  const shots = getScreenshots(app.version);
+  const shots = getScreenshots(app.screenshotsVersion);
   const [intro, ...rest] = app.presentation;
   const card = (s, i) => (
         <section key={i} style={{ "--i": i }} className="panel feat">

@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { UnsignedNote } from "@/components/UnsignedNote";
-import { getLogicielBySlug } from "@/data/logiciels";
+import { getAppLive } from "@/lib/app-data";
 
 export const metadata = { title: "Télécharger" };
 
 export default async function DownloadPage({ params }) {
-  const app = getLogicielBySlug((await params).slug);
+  const app = await getAppLive((await params).slug);
   if (!app) notFound();
   const v = app.versions[0];
   return (
@@ -25,7 +25,7 @@ export default async function DownloadPage({ params }) {
           </div>
           <div className="file-btns">
             <a className="btn btn-primary" href={v.setup.url}>Installateur</a>
-            <a className="btn" href={v.portable.url}>Version portable</a>
+            {v.portable && <a className="btn" href={v.portable.url}>Version portable</a>}
           </div>
         </article>
       </div>

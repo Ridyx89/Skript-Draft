@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { SkriptLogo } from "@/components/Logo";
 import TabBar from "@/components/TabBar";
-import { getAllLogiciels, getLogicielBySlug } from "@/data/logiciels";
+import { getAllLogiciels } from "@/data/logiciels";
+import { getAppLive } from "@/lib/app-data";
 
 export function generateStaticParams() {
   return getAllLogiciels().map((a) => ({ slug: a.slug }));
@@ -9,7 +10,7 @@ export function generateStaticParams() {
 
 export default async function AppLayout({ children, params }) {
   const { slug } = await params;
-  const app = getLogicielBySlug(slug);
+  const app = await getAppLive(slug);
   if (!app) notFound();
 
   const items = [

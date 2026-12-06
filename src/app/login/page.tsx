@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Flash from "@/components/Flash";
+import PasswordInput from "@/components/PasswordInput";
 import { loginAction, signupAction } from "@/app/actions";
 import { getCurrentProfile } from "@/lib/supabase";
 import { first } from "@/lib/format";
@@ -37,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: SP }) 
             </label>
             <label className="ac-field">
               <span>Mot de passe</span>
-              <input className="ac-input" type="password" name="password" autoComplete="current-password" required />
+              <PasswordInput name="password" autoComplete="current-password" required />
             </label>
             <button type="submit" className="btn btn-primary">Se connecter</button>
             <Link href="/forgot-password" className="muted small">Mot de passe oublié ?</Link>
@@ -57,7 +58,7 @@ export default async function LoginPage({ searchParams }: { searchParams: SP }) 
             </label>
             <label className="ac-field">
               <span>Mot de passe (8 caractères minimum)</span>
-              <input className="ac-input" type="password" name="password" minLength={8} autoComplete="new-password" required />
+              <PasswordInput name="password" minLength={8} autoComplete="new-password" required />
             </label>
             <button type="submit" className="btn btn-primary">Créer mon compte</button>
           </form>
