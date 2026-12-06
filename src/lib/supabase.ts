@@ -4,8 +4,16 @@ import { cookies } from "next/headers";
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
-export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
-export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+// Nettoie l'URL : retire espaces, guillemets et tout chemin éventuel (/rest/v1, /auth/v1…) pour ne garder que https://xxxx.supabase.co
+function cleanSupabaseUrl(raw: string): string {
+  try {
+    return new URL(raw.trim().replace(/^["']|["']$/g, "")).origin;
+  } catch {
+    return "";
+  }
+}
+export const SUPABASE_URL = cleanSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim().replace(/^["']|["']$/g, "");
 export const ACCESS_COOKIE = "sb-access-token";
 export const REFRESH_COOKIE = "sb-refresh-token";
 
