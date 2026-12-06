@@ -1,0 +1,274 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+
+// ---------------------------------------------------------------------------
+// Configuration
+// ---------------------------------------------------------------------------
+export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+export const ACCESS_COOKIE = "sb-access-token";
+export const REFRESH_COOKIE = "sb-refresh-token";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+export type Role = "user" | "beta" | "admin";
+export type BetaStatus = "none" | "pending" | "approved" | "rejected";
+export type ReleaseType = "major" | "minor" | "patch" | "hotfix" | "beta";
+export type Channel = "stable" | "beta";
+export type Severity = "low" | "normal" | "critical";
+export type BugStatus = "open" | "in_progress" | "resolved" | "closed";
+export type FeatureStatus = "under_review" | "planned" | "in_progress" | "completed" | "declined";
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  username: string | null;
+  role: Role;
+  beta_status: BetaStatus;
+  beta_motivation: string | null;
+  windows_setup: string | null;
+  badge_title: string | null;
+  created_at: string;
+}
+
+export interface Changelog {
+  id: string;
+  version: string;
+  title: string;
+  release_type: ReleaseType;
+  channel: Channel;
+  content: string | null;
+  download_url: string | null;
+  is_published: boolean;
+  published_at: string;
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string | null;
+  content: string | null;
+  is_published: boolean;
+  published_at: string;
+}
+
+export interface BugReport {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  app_version: string | null;
+  windows_version: string | null;
+  severity: Severity;
+  status: BugStatus;
+  admin_note: string | null;
+  created_at: string;
+  profiles?: { username: string | null; email: string | null } | null;
+}
+
+export interface FeatureRequest {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  status: FeatureStatus;
+  votes_count: number;
+  created_at: string;
+}
+
+export interface AuthSession {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
+export interface SbResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  error: string | null;
+  headers: Headers;
+}
+
+interface SbOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  /** Jeton explicite. Par défaut : celui du cookie de l'utilisateur connecté. */
+  token?: string | null;
+  /** Force la clé anonyme (visiteur) */
+  anon?: boolean;
+  prefer?: string;
+  headers?: Record<string, string>;
+  /** Met la réponse en cache (secondes). Sans cela : no-store. */
+  revalidate?: number;
+  tags?: string[];
+}
+
+// ---------------------------------------------------------------------------
+// JWT / cookies
+// ---------------------------------------------------------------------------
+function jwtExp(token: string): number {
+  try {
+    const payload = token.split(".")[1];
+    const json = Buffer.from(payload, "base64url").toString("utf8");
+    return Number((JSON.parse(json) as { exp?: number }).exp) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function isTokenFresh(token: string): boolean {
+  return jwtExp(token) * 1000 > Date.now() + 30_000;
+}
+
+/** Écrit les cookies de session (Server Action / Route Handler uniquement : lève une erreur dans un Server Component). */
+export async function setSessionCookies(s: AuthSession): Promise<void> {
+  const jar = await cookies();
+  const base = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+  jar.set(ACCESS_COOKIE, s.access_token, { ...base, maxAge: Math.max(60, s.expires_in || 3600) });
+  jar.set(REFRESH_COOKIE, s.refresh_token, { ...base, maxAge: 60 * 60 * 24 * 30 });
+}
+
+export async function clearSessionCookies(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(ACCESS_COOKIE);
+  jar.delete(REFRESH_COOKIE);
+}
+
+/** Échange un refresh token contre une nouvelle session (/auth/v1/token?grant_type=refresh_token). */
+export async function refreshSession(refreshToken: string): Promise<AuthSession | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as Partial<AuthSession>;
+    if (!j.access_token || !j.refresh_token) return null;
+    return { access_token: j.access_token, refresh_token: j.refresh_token, expires_in: j.expires_in ?? 3600 };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Jeton d'accès valide pour la requête en cours, rafraîchi si nécessaire.
+ * Le middleware (src/middleware.ts) persiste normalement le rafraîchissement ;
+ * ici on tente quand même d'écrire les cookies (réussit dans une Server Action).
+ */
+export const getSession = cache(async (): Promise<{ accessToken: string } | null> => {
+  const jar = await cookies();
+  const access = jar.get(ACCESS_COOKIE)?.value;
+  const refresh = jar.get(REFRESH_COOKIE)?.value;
+  if (access && isTokenFresh(access)) return { accessToken: access };
+  if (!refresh) return null;
+  const fresh = await refreshSession(refresh);
+  if (!fresh) return null;
+  try {
+    await setSessionCookies(fresh);
+  } catch {
+    /* Server Component : le middleware s'en charge */
+  }
+  return { accessToken: fresh.access_token };
+});
+
+// ---------------------------------------------------------------------------
+// supabaseFetch : PostgREST (/rest/v1/...) et GoTrue (/auth/v1/...)
+// ---------------------------------------------------------------------------
+function extractError(data: unknown, status: number): string {
+  if (data && typeof data === "object") {
+    const d = data as Record<string, unknown>;
+    const msg = d.message ?? d.msg ?? d.error_description ?? d.error;
+    if (typeof msg === "string" && msg) return msg;
+  }
+  return `Erreur ${status}`;
+}
+
+export async function supabaseFetch<T = unknown>(path: string, opts: SbOptions = {}): Promise<SbResult<T>> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return { ok: false, status: 500, data: null, error: "Supabase n’est pas configuré (variables d’environnement manquantes).", headers: new Headers() };
+  }
+
+  let token = opts.token;
+  if (token === undefined && !opts.anon) token = (await getSession())?.accessToken ?? null;
+
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: opts.prefer ?? "return=representation",
+    ...opts.headers,
+  };
+
+  const init: RequestInit = {
+    method: opts.method ?? "GET",
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  };
+  if (opts.revalidate !== undefined) init.next = { revalidate: opts.revalidate, tags: opts.tags };
+  else init.cache = "no-store";
+
+  let res: Response;
+  try {
+    res = await fetch(`${SUPABASE_URL}${path}`, init);
+  } catch {
+    return { ok: false, status: 0, data: null, error: "Impossible de joindre Supabase.", headers: new Headers() };
+  }
+
+  const text = await res.text();
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
+  if (!res.ok) return { ok: false, status: res.status, data: null, error: extractError(data, res.status), headers: res.headers };
+  return { ok: true, status: res.status, data: data as T, error: null, headers: res.headers };
+}
+
+/** Raccourci PostgREST : rest("/profiles?select=*") */
+export function rest<T = unknown>(path: string, opts: SbOptions = {}): Promise<SbResult<T>> {
+  return supabaseFetch<T>(`/rest/v1${path}`, opts);
+}
+
+/** Nombre de lignes d'une requête PostgREST (en-tête Content-Range). path : "/profiles?role=eq.beta" */
+export async function supabaseCount(path: string): Promise<number> {
+  const sep = path.includes("?") ? "&" : "?";
+  const r = await rest(`${path}${sep}select=id&limit=1`, { prefer: "count=exact" });
+  const total = Number((r.headers.get("content-range") ?? "").split("/")[1]);
+  return Number.isFinite(total) ? total : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers serveur
+// ---------------------------------------------------------------------------
+export const getCurrentUser = cache(async (): Promise<{ id: string; email: string } | null> => {
+  const session = await getSession();
+  if (!session) return null;
+  const r = await supabaseFetch<{ id: string; email: string }>("/auth/v1/user", { token: session.accessToken });
+  if (!r.ok || !r.data?.id) return null;
+  return { id: r.data.id, email: r.data.email };
+});
+
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const r = await rest<Profile[]>(`/profiles?id=eq.${user.id}&select=*`);
+  return r.ok && r.data && r.data.length > 0 ? r.data[0] : null;
+});
+
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  return (await getCurrentProfile())?.role === "admin";
+}
+
+export async function isCurrentUserBetaOrAdmin(): Promise<boolean> {
+  const role = (await getCurrentProfile())?.role;
+  return role === "beta" || role === "admin";
+}
